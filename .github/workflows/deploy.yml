@@ -1,0 +1,96 @@
+# name: Deploy Flask App
+
+# on:
+#   push:
+#     branches:
+#       - master
+
+# jobs:
+#   deploy:
+#     runs-on: ubuntu-latest
+
+#     steps:
+#       - name: Deploy to EC2
+#         uses: appleboy/ssh-action@v1.0.3
+#         with:
+#           host: ${{ secrets.EC2_HOST }}
+#           username: ${{ secrets.EC2_USER }}
+#           key: ${{ secrets.EC2_SSH_KEY }}
+#           script: |
+#             cd /home/ubuntu/cicdractapp
+
+#             git pull origin master
+
+#             # Kill only the previous app.py process by its PID, not by name broadly
+#             if [ -f app.pid ]; then
+#               kill $(cat app.pid) || true
+#               rm app.pid
+#             fi
+
+#             source /home/ubuntu/venv/bin/activate
+
+#             # Start app and save its PID
+#             nohup python3 app.py > app.log 2>&1 &
+#             echo $! > app.pid
+
+#             echo "Deployment completed"
+
+
+
+#Day - 2 Adding Docker 
+name: Deploy Flask App
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            # Install Docker if not already installed
+            if ! command -v docker &> /dev/null; then
+              echo "Docker not found, installing..."
+              sudo apt update -y
+              sudo apt install docker.io -y
+              sudo usermod -aG docker ubuntu
+              newgrp docker
+              echo "Docker installed successfully"
+            else
+              echo "Docker already installed: $(docker --version)"
+            fi
+
+            cd /home/ubuntu/react-calculator-docker
+
+            # Kill old app.py process if running
+            if [ -f app.pid ]; then
+              kill $(cat app.pid) || true
+              rm app.pid
+            fi
+
+            # Pull latest code including Dockerfile
+            git pull origin master
+
+            # Build Docker image from local Dockerfile
+            docker build -t cicdractapp:latest .
+
+            # Stop and remove old container
+            docker stop flaskapp || true
+            docker rm flaskapp || true
+
+            # Run new container
+            docker run -d \
+              --name reactcalculatorapp \
+              -p 80:80 \
+              cicdractapp:latest
+
+            echo "Deployment React app completed"
