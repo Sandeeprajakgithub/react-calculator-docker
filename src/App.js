@@ -22,7 +22,7 @@ function App() {
 
   return (
     <div className="calculator">
-      <h2>CICD calculator</h2>
+      <h2>CICD Sandeep calculator</h2>
       <input type="text" value={input} readOnly />
       <div className="buttons">
         {["7","8","9","/","4","5","6","*","1","2","3","-","0",".","+","%"]
